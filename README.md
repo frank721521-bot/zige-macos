@@ -2,7 +2,11 @@
 
 一款极简、完全离线、原生 Swift 编写的 macOS 菜单栏小工具，专为在 X (Twitter) 上发布高质感纯文字内容与串推（Thread）打造。
 
-无需 Electron，通用二进制（Apple Silicon + Intel）打包体积仅约 **300 KB**。
+无需 Electron，通用二进制（Apple Silicon + Intel）打包体积仅约 **172 KB**（压缩包）。
+
+> **项目官网 & 在线预览**：https://frank721521-bot.github.io/zige-macos/  
+> **全屏在线试玩（免下载）**：https://frank721521-bot.github.io/zige-macos/demo.html  
+> **直接下载 macOS 版（v1.0.0）**：https://github.com/frank721521-bot/zige-macos/releases/download/v1.0.0/Zige-macOS-Universal.zip
 
 ---
 
@@ -74,6 +78,9 @@ zige-macos/
 │   └── main.swift            # 原生 Swift 菜单栏应用（AppKit + WKWebView + Carbon 热键）
 ├── Resources/
 │   └── index.html            # 离线单文件「字格 — X 排版台」前端
+├── docs/
+│   ├── index.html            # GitHub Pages 产品介绍官网（含实时预览）
+│   └── demo.html             # 全屏在线可交互体验页
 ├── scripts/
 │   └── generate_icon.swift   # CoreGraphics 自动生成 1024px .icns 应用图标
 ├── Info.plist                # macOS Bundle 配置（LSUIElement 菜单栏模式）
