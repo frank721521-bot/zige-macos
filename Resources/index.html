@@ -1,1 +1,556 @@
-placeholder
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>字格 — X 纯文字高级排版台（Mac 离线版）</title>
+<style>
+  :root {
+    --bg: #F7F7F5;
+    --surface: #FFFFFF;
+    --subtle: #FAF9F7;
+    --track: #EFEFED;
+    --border: #E4E4E2;
+    --ink: #111111;
+    --ink-2: #575754;
+    --ink-3: #8C8C88;
+    --accent: #1D4ED8;
+    --danger: #DC2626;
+    --ok: #047857;
+    --warn: #B45309;
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: var(--font-sans);
+    background: var(--bg); color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+  .topbar {
+    height: 54px; padding: 0 24px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    flex-shrink: 0;
+  }
+  .brand { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+  .top-meta { font-size: 12px; color: var(--ink-3); }
+  .btn-primary {
+    background: var(--ink); color: #fff; border: none; border-radius: 6px;
+    padding: 8px 16px; font-size: 12px; font-weight: 500; white-space: nowrap;
+    transition: background 150ms ease;
+  }
+  .btn-primary:hover { background: #2A2A28; }
+  .btn-primary.copied { background: var(--accent); }
+  .workspace { flex: 1; display: flex; min-height: 0; }
+  .rail {
+    width: 272px; flex-shrink: 0; background: var(--subtle);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  }
+  .rail-tabs { padding: 10px; border-bottom: 1px solid var(--border); }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; background: var(--track); border-radius: 6px; }
+  .seg button {
+    border: none; background: transparent; padding: 6px 4px; font-size: 12px;
+    color: var(--ink-2); border-radius: 4px; font-weight: 500;
+  }
+  .seg button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .rail-body { flex: 1; overflow-y: auto; padding: 14px; }
+  .sec-title { font-size: 12px; font-weight: 600; margin: 0 0 8px; }
+  .sym-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 18px; }
+  .sym-chip {
+    height: 38px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 13px; color: var(--ink); font-family: var(--font-mono);
+  }
+  .sym-chip:hover { border-color: var(--ink); background: #F3F3F0; }
+  .sym-row {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 10px; border: none; background: transparent; border-radius: 6px;
+    text-align: left; font-size: 12px; color: var(--ink-2);
+  }
+  .sym-row:hover { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--border); }
+  .sym-glyph { font-family: var(--font-mono); font-size: 13px; color: var(--ink); min-width: 44px; }
+  .tpl-card {
+    width: 100%; text-align: left; padding: 12px; margin-bottom: 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  }
+  .tpl-card:hover { border-color: var(--ink); }
+  .tpl-title { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+  .tpl-sub { font-size: 12px; color: var(--ink-2); line-height: 1.5; }
+  .editor-col { flex: 1; min-width: 0; background: var(--surface); display: flex; flex-direction: column; }
+  .toolbar {
+    padding: 10px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .tool-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tool-btn {
+    padding: 6px 10px; font-size: 12px; font-weight: 500; border-radius: 5px;
+    border: none; background: var(--bg); color: var(--ink);
+  }
+  .tool-btn:hover { background: #EAEAE6; }
+  .tool-btn.ghost { background: transparent; color: var(--ink-2); }
+  .tool-btn.ghost:hover { background: #F3F3F0; color: var(--ink); }
+  textarea#editor {
+    flex: 1; width: 100%; border: none; resize: none; outline: none;
+    padding: 26px 32px; font-family: inherit; font-size: 15.5px; line-height: 1.82;
+    color: var(--ink); background: var(--surface);
+  }
+  .editor-footer {
+    padding: 10px 24px; border-top: 1px solid var(--border); background: var(--subtle);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums;
+  }
+  .preview-col {
+    width: 440px; flex-shrink: 0; border-left: 1px solid var(--border);
+    background: var(--bg); display: flex; flex-direction: column; overflow-y: auto;
+  }
+  .preview-bar {
+    padding: 10px 18px; border-bottom: 1px solid var(--border); background: var(--subtle);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    position: sticky; top: 0; z-index: 2;
+  }
+  .mini-seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--track); border-radius: 5px; }
+  .mini-seg button {
+    border: none; background: transparent; padding: 4px 8px; font-size: 11px;
+    color: var(--ink-2); border-radius: 4px;
+  }
+  .mini-seg button.active { background: var(--surface); color: var(--ink); font-weight: 500; }
+  .preview-body { padding: 18px; display: flex; flex-direction: column; gap: 18px; }
+  .x-card {
+    margin: 0 auto; width: 100%; max-width: 356px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+  }
+  .x-card.wide { max-width: 100%; }
+  .x-card.dark { background: #000000; border-color: #2F3336; color: #E7E9EA; }
+  .tweet-item { padding: 14px 16px; border-bottom: 1px solid var(--track); }
+  .x-card.dark .tweet-item { border-bottom-color: #2F3336; }
+  .tweet-item:last-child { border-bottom: none; }
+  .tweet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 999px; background: var(--ink); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;
+  }
+  .x-card.dark .avatar { background: #202327; }
+  .tweet-text { font-size: 15px; line-height: 1.48; white-space: pre-wrap; word-break: break-word; }
+  .tweet-foot {
+    margin-top: 10px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums;
+  }
+  .panel-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    overflow: hidden;
+  }
+  .check-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border-bottom: 1px solid #F0F0ED; font-size: 12px; cursor: pointer;
+  }
+  .check-row:last-child { border-bottom: none; }
+  .check-desc { font-size: 11px; color: var(--ink-2); margin-top: 2px; }
+  .xray-tag {
+    display: inline-block; padding: 0 4px; font-size: 10px; font-family: var(--font-mono);
+    border-radius: 3px; margin-right: 2px; vertical-align: middle;
+  }
+  .xray-blank { background: rgba(29,78,216,0.14); color: var(--accent); }
+  .xray-indent { background: rgba(4,120,87,0.14); color: var(--ok); }
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: #fff;
+    padding: 10px 16px; border-radius: 6px; font-size: 12px; opacity: 0;
+    pointer-events: none; transition: opacity 160ms ease; z-index: 99;
+  }
+  .toast.show { opacity: 1; }
+  @media (max-width: 1024px) {
+    .workspace { flex-direction: column; overflow-y: auto; }
+    .rail, .preview-col { width: 100%; border: none; border-bottom: 1px solid var(--border); }
+    textarea#editor { min-height: 300px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">字格</div>
+    <div class="top-meta">Mac 永久离线本地版 · ⌘ + ⇧ + C 一键复制 X 安全格式</div>
+    <button id="copyMainBtn" class="btn-primary">复制 X 安全格式</button>
+  </header>
+  <div class="workspace">
+    <aside class="rail">
+      <div class="rail-tabs">
+        <div class="seg">
+          <button class="active" data-rail="symbols">符号</button>
+          <button data-rail="structures">结构</button>
+          <button data-rail="drafts">草稿</button>
+        </div>
+      </div>
+      <div id="railBody" class="rail-body"></div>
+    </aside>
+
+    <main class="editor-col">
+      <div class="toolbar">
+        <div class="tool-group">
+          <button class="tool-btn" id="btnCjk">中英加空格</button>
+          <button class="tool-btn" id="btnSplit">智能拆段</button>
+          <button class="tool-btn ghost" id="btnDot">· 列表</button>
+          <button class="tool-btn ghost" id="btnNum">01/ 编号</button>
+          <button class="tool-btn ghost" id="btnSub">↳ 子项</button>
+          <button class="tool-btn ghost" id="btnBracket">「」高亮</button>
+          <button class="tool-btn ghost" id="btnThread">=== 串推</button>
+        </div>
+        <div class="tool-group">
+          <button class="tool-btn ghost" id="btnClean">净化</button>
+          <button class="tool-btn ghost" id="btnUndo">撤销</button>
+          <button class="tool-btn ghost" id="btnClear">清空</button>
+        </div>
+      </div>
+      <textarea id="editor" spellcheck="false" placeholder="在此输入或粘贴推文草稿..."></textarea>
+      <div class="editor-footer">
+        <div id="statsText"></div>
+        <div class="mini-seg">
+          <button id="limit280" class="active">标准 280</button>
+          <button id="limit4000">长文 4000</button>
+        </div>
+      </div>
+    </main>
+
+    <section class="preview-col">
+      <div class="preview-bar">
+        <div class="mini-seg">
+          <button id="wMobile" class="active">手机 340px</button>
+          <button id="wDesktop">桌面宽幅</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button id="btnXray" class="tool-btn" style="padding:4px 8px;font-size:11px;">透视锚点</button>
+          <button id="btnDark" class="tool-btn" style="padding:4px 8px;font-size:11px;">深浅 X</button>
+        </div>
+      </div>
+      <div class="preview-body">
+        <div id="xCard" class="x-card"></div>
+        <div>
+          <div class="sec-title">X 粘贴防乱码保护</div>
+          <div class="panel-box">
+            <label class="check-row">
+              <div><div>防吞空行锚点 (⠀)</div><div class="check-desc">空行注入不可见盲文空格，防止 X 折叠留白</div></div>
+              <input type="checkbox" id="optEmpty" checked />
+            </label>
+            <label class="check-row">
+              <div><div>防塌陷全角缩进 (　)</div><div class="check-desc">行首普通空格转为全角空格，防止缩进塌陷</div></div>
+              <input type="checkbox" id="optIndent" checked />
+            </label>
+            <label class="check-row">
+              <div><div>强制符号黑白线条化</div><div class="check-desc">防止系统将 ▪ ▸ ✓ 渲染为彩色 Emoji</div></div>
+              <input type="checkbox" id="optMono" checked />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  const TEMPLATES = JSON.parse("[{\"id\":\"opinion-breakdown\",\"title\":\"观点拆解型\",\"subtitle\":\"首句抛结论 + 01/02/03 缩进拆解 + 细线收尾\",\"scenario\":\"适合行业观察、产品复盘、方法论分享\",\"rhythmNote\":\"首行 1 句建立钩子，中段采用「主项 + 缩进子项」形成阶梯视觉，末尾用细线引出金句。\",\"content\":\"真正拉开个人产出差距的，往往不是每天多工作 3 小时，而是「信息输入的质量」。\\n\\n过去半年我精简了 80% 的订阅源，只保留三条筛选标准：\\n\\n01 / 只看一手信源\\n  ↳ 优先读原始论文、财报与创作者本人的长文，跳过二手情绪转述。\\n\\n02 / 延迟 48 小时再判断热点\\n  ↳ 绝大多数刷屏新闻在两天后都不再具备讨论价值。\\n\\n03 / 看完必须用自己的话重写 3 句\\n  ↳ 无法转述的收藏，本质上只是数字囤积。\\n\\n──────────\\n\\n减少噪音本身，就是最高效的深度工作。\"},{\"id\":\"contrast-flip\",\"title\":\"黑白对比型\",\"subtitle\":\"✕ 旧认知 vs ✓ 新视角 · 强反差易扫读\",\"scenario\":\"适合认知纠偏、避坑清单、设计/写作原则\",\"rhythmNote\":\"用纯黑白 Unicode 符号 ✕ 与 ✓ 替代红绿 Emoji，既保留对比冲击力，又不破坏克制质感。\",\"content\":\"关于纯文字排版，几个容易被忽略的细节对比：\\n\\n✕ 把所有想法挤在一段 200 字的大块文字里\\n✓ 每 2 句话自然留白，给手机端读者喘息空间\\n\\n✕ 每行开头堆满五颜六色的表情包图标\\n✓ 整篇只选 1 到 2 个纯文字几何符号（如 · 与 ↳）\\n\\n✕ 直接从备忘录或网页复制，粘进 X 后缩进全塌\\n✓ 导出为防吞空行与全角缩进的纯净文本再发布\\n\\n·  ·  ·\\n\\n克制不是单调，是把注意力全部还给文字本身。\"},{\"id\":\"curated-checklist\",\"title\":\"清单笔记型\",\"subtitle\":\"▪ 分类标题 + · 轻量条目 · 极简杂志目录感\",\"scenario\":\"适合书单、工具推荐、一周复盘、灵感备忘\",\"rhythmNote\":\"通过全角缩进与轻盈间隔点，把多维度清单排成清晰的出版物索引。\",\"content\":\"本周整理的三件提升写作效率的小事：\\n\\n▪ 输入端\\n  · 遇到好句子只记「触发点」，不整段摘抄\\n  · 手机备忘录里只留一个未完成草稿箱\\n\\n▪ 整理端\\n  · 每天固定 15 分钟把碎片想法归并成一条短推\\n  · 删掉所有「我觉得」「其实」「某种程度上」\\n\\n▪ 发布端\\n  · 发之前切到 340px 手机宽度默读一遍\\n  · 卡顿的地方，就是该断句或删字的地方\\n\\n※ 持续写比写得完美更重要。\"},{\"id\":\"editorial-monologue\",\"title\":\"专栏短评型\",\"subtitle\":\"｜ 引用开篇 + 短段推进 + 三点停顿\",\"scenario\":\"适合书摘感悟、人物访谈摘录、深度随笔\",\"rhythmNote\":\"用全角竖线 ｜ 模拟书刊引用块，搭配 ·  ·  · 制造电影转场般的静谧节奏。\",\"content\":\"｜ 清晰地写作，本质上是清晰地思考。\\n\\n读完这句话之后，我重新翻了过去一年的公开表达，发现一个很微妙的规律：\\n\\n凡是当时自己没想透的观点，文字里一定会堆满修饰词、感叹号和复杂的长从句。\\n\\n而真正想明白的事，往往两三行平实的短句就能讲完。\\n\\n·  ·  ·\\n\\n如果一段话怎么排都觉得别扭，通常不是排版技巧不够，而是那段话里藏了两句多余的废话。\"},{\"id\":\"minimal-aphorism\",\"title\":\"极简金句型\",\"subtitle\":\"极少字数 + 强留白对比 + 破折收束\",\"scenario\":\"适合高传播度的短观点、每日思考、品牌表达\",\"rhythmNote\":\"利用三行渐进的阶梯结构，通过空行放大最后一行的思想重量。\",\"content\":\"信息过载的时代，真正稀缺的从来不是「更多观点」。\\n\\n而是把一个复杂问题，讲到只剩三行字的能力。\\n\\n—— 留白，本身就是最高级的修辞。\"},{\"id\":\"thread-series\",\"title\":\"串推 Thread 模式\",\"subtitle\":\"用 === 自动切分多条推文 · 逐条精准控字数\",\"scenario\":\"适合长复盘、教程拆解、超过 280 加权字的深度内容\",\"rhythmNote\":\"输入 === 即可自动切分为多张 X 卡片预览，并支持逐条一键复制 X 安全格式。\",\"content\":\"「如何用纯文字把 X 推文排出出版物的高级感？」\\n\\n不靠表情包，不靠花哨字效，只靠 4 条可复用的排版规则。\\n\\n展开讲讲 ↴\\n\\n===\\n\\n01 / 先控段落，再谈符号\\n\\n手机端 X 的单行大约容纳 20 到 22 个汉字。\\n一旦单段超过 4 行（约 85 字），读者就会本能划走。\\n\\n▸ 原则：一段只表达一个意思，句末果断空行。\\n\\n===\\n\\n02 / 整篇最多只用 2 种纯文字符号\\n\\n高级感的核心是「秩序一致」，而不是符号堆砌。\\n\\n推荐组合：\\n  · 主列表用 · 或 01 /\\n  ↳ 次级补充用缩进 + ↳\\n  — 章节转折用 ──────────\\n\\n===\\n\\n03 / 粘贴前做一次「防塌陷」处理\\n\\n直接把 Notion 或备忘录里的内容粘进 X，常会遇到空行被吞、行首空格消失的问题。\\n\\n在「字格」里点击右上角「复制 X 安全格式」，系统会自动注入隐形空行锚点与全角缩进，粘进发帖框即刻还原。\"}]");
+  const SYMBOLS = JSON.parse("[{\"id\":\"middle-dot\",\"glyph\":\"· \",\"label\":\"间隔点\",\"usage\":\"最克制的清单前缀，杂志排版感极强\",\"category\":\"markers\",\"linePrefix\":true},{\"id\":\"bullet\",\"glyph\":\"• \",\"label\":\"实心圆点\",\"usage\":\"标准无序列表，视觉重量适中\",\"category\":\"markers\",\"linePrefix\":true},{\"id\":\"hollow-dot\",\"glyph\":\"◦ \",\"label\":\"空心圆点\",\"usage\":\"次级要点或补充条件\",\"category\":\"markers\",\"linePrefix\":true},{\"id\":\"small-square\",\"glyph\":\"▪ \",\"label\":\"小实心方\",\"usage\":\"小标题或章节锚点，极简几何感\",\"category\":\"markers\",\"linePrefix\":true},{\"id\":\"small-triangle\",\"glyph\":\"▸ \",\"label\":\"右实心三角\",\"usage\":\"观点展开、操作步骤或提示句\",\"category\":\"markers\",\"linePrefix\":true},{\"id\":\"en-dash\",\"glyph\":\"– \",\"label\":\"短破折\",\"usage\":\"欧美极简笔记风格的列表前缀\",\"category\":\"markers\",\"linePrefix\":true},{\"id\":\"four-star\",\"glyph\":\"✦ \",\"label\":\"四芒星\",\"usage\":\"精选亮点、核心结论或重点提示\",\"category\":\"markers\",\"linePrefix\":true},{\"id\":\"diamond-flower\",\"glyph\":\"❖ \",\"label\":\"菱花标\",\"usage\":\"长文大节标题前缀，辨识度高但不俗气\",\"category\":\"markers\",\"linePrefix\":true},{\"id\":\"sub-arrow\",\"glyph\":\"  ↳ \",\"label\":\"缩进子项\",\"usage\":\"主观点下方的补充解释，强烈推荐搭配防塌陷缩进\",\"category\":\"hierarchy\",\"linePrefix\":true},{\"id\":\"right-arrow\",\"glyph\":\"→ \",\"label\":\"逻辑推导\",\"usage\":\"表示结果、行动建议或因果流向\",\"category\":\"hierarchy\",\"linePrefix\":true},{\"id\":\"up-right-arrow\",\"glyph\":\"↗ \",\"label\":\"延伸外链\",\"usage\":\"引导查看链接、出处或下一条推文\",\"category\":\"hierarchy\"},{\"id\":\"double-arrow\",\"glyph\":\"⇒ \",\"label\":\"结论汇总\",\"usage\":\"引出最终结论或关键判断\",\"category\":\"hierarchy\",\"linePrefix\":true},{\"id\":\"exchange\",\"glyph\":\"⇄ \",\"label\":\"双向对比\",\"usage\":\"表现置换、权衡或互为因果\",\"category\":\"hierarchy\"},{\"id\":\"therefore\",\"glyph\":\"∴ \",\"label\":\"所以\",\"usage\":\"极简逻辑笔记中的「因此」\",\"category\":\"hierarchy\"},{\"id\":\"vertical-bar\",\"glyph\":\"｜ \",\"label\":\"引用竖线\",\"usage\":\"纯文字实现类似 Markdown 引用块的视觉层次\",\"category\":\"hierarchy\",\"linePrefix\":true},{\"id\":\"tree-branch\",\"glyph\":\"├ \",\"label\":\"树状分支\",\"usage\":\"结构化拆解目录或架构层级\",\"category\":\"hierarchy\",\"linePrefix\":true},{\"id\":\"tree-end\",\"glyph\":\"└ \",\"label\":\"树状末尾\",\"usage\":\"搭配 ├ 收束最后一个子节点\",\"category\":\"hierarchy\",\"linePrefix\":true},{\"id\":\"corner-bracket\",\"glyph\":\"「\",\"closingGlyph\":\"」\",\"label\":\"直角引号\",\"usage\":\"中文高级感首选，用于关键词、观点或标题高亮\",\"category\":\"brackets\"},{\"id\":\"double-corner\",\"glyph\":\"『\",\"closingGlyph\":\"』\",\"label\":\"双直角引号\",\"usage\":\"更高一级的书名、概念或金句强调\",\"category\":\"brackets\"},{\"id\":\"lenticular\",\"glyph\":\"【\",\"closingGlyph\":\"】\",\"label\":\"方头括号\",\"usage\":\"首行主题标签，注意一篇最多用一次避免厚重\",\"category\":\"brackets\"},{\"id\":\"tortoise\",\"glyph\":\"〔\",\"closingGlyph\":\"〕\",\"label\":\"六角括号\",\"usage\":\"文雅的注释、日期、出处或分类标记\",\"category\":\"brackets\"},{\"id\":\"guillemet\",\"glyph\":\"《\",\"closingGlyph\":\"》\",\"label\":\"书名号\",\"usage\":\"书籍、播客、文章或作品名称\",\"category\":\"brackets\"},{\"id\":\"em-dash-quote\",\"glyph\":\"—— \",\"label\":\"署名破折\",\"usage\":\"引文末尾署名或总结转折\",\"category\":\"brackets\"},{\"id\":\"thin-rule\",\"glyph\":\"──────────\",\"label\":\"极细长线\",\"usage\":\"正文与收尾总结之间的理性分隔\",\"category\":\"dividers\",\"isDivider\":true},{\"id\":\"three-dots\",\"glyph\":\"·  ·  ·\",\"label\":\"三点留白\",\"usage\":\"书刊感极强的场景切换与停顿\",\"category\":\"dividers\",\"isDivider\":true},{\"id\":\"three-dashes\",\"glyph\":\"—  —  —\",\"label\":\"三短横线\",\"usage\":\"杂志专栏式的章节呼吸区\",\"category\":\"dividers\",\"isDivider\":true},{\"id\":\"three-stars\",\"glyph\":\"✦   ✦   ✦\",\"label\":\"三星停顿\",\"usage\":\"观点转折或长文分幕\",\"category\":\"dividers\",\"isDivider\":true},{\"id\":\"thread-split\",\"glyph\":\"===\",\"label\":\"串推分页符\",\"usage\":\"在本工具中自动拆分为多条 Thread 推文分别预览与复制\",\"category\":\"dividers\",\"isDivider\":true},{\"id\":\"check-mono\",\"glyph\":\"✓ \",\"label\":\"克制对勾\",\"usage\":\"推荐做法、已完成项（替代绿底白勾 Emoji）\",\"category\":\"indicators\",\"linePrefix\":true},{\"id\":\"cross-mono\",\"glyph\":\"✕ \",\"label\":\"克制叉号\",\"usage\":\"避坑点、反面案例（替代红叉 Emoji）\",\"category\":\"indicators\",\"linePrefix\":true},{\"id\":\"open-circle\",\"glyph\":\"○ \",\"label\":\"空心圆\",\"usage\":\"待办、假设或旧状态\",\"category\":\"indicators\",\"linePrefix\":true},{\"id\":\"solid-circle\",\"glyph\":\"● \",\"label\":\"实心圆\",\"usage\":\"已验证、核心项或当前状态\",\"category\":\"indicators\",\"linePrefix\":true},{\"id\":\"reference-mark\",\"glyph\":\"※ \",\"label\":\"米字注记\",\"usage\":\"文末补充说明或免责备注\",\"category\":\"indicators\",\"linePrefix\":true},{\"id\":\"section-sign\",\"glyph\":\"§ \",\"label\":\"章节符\",\"usage\":\"偏学术、专栏或深度观察类推文的章节标记\",\"category\":\"indicators\",\"linePrefix\":true},{\"id\":\"num-01\",\"glyph\":\"01 / \",\"label\":\"两位斜杠序数\",\"usage\":\"现代感最强的数字编号：01 / 02 / 03\",\"category\":\"numbers\",\"linePrefix\":true},{\"id\":\"num-circle-1\",\"glyph\":\"① \",\"label\":\"圆圈数字\",\"usage\":\"紧凑轻盈，适合短推文内的三点式展开\",\"category\":\"numbers\",\"linePrefix\":true},{\"id\":\"num-circle-2\",\"glyph\":\"② \",\"label\":\"圆圈二\",\"usage\":\"搭配 ① 使用\",\"category\":\"numbers\",\"linePrefix\":true},{\"id\":\"num-circle-3\",\"glyph\":\"③ \",\"label\":\"圆圈三\",\"usage\":\"搭配 ① ② 使用\",\"category\":\"numbers\",\"linePrefix\":true},{\"id\":\"num-roman-1\",\"glyph\":\"Ⅰ. \",\"label\":\"罗马数字\",\"usage\":\"偏向社论、书评与深度思考的古典秩序\",\"category\":\"numbers\",\"linePrefix\":true},{\"id\":\"num-cn-1\",\"glyph\":\"一、\",\"label\":\"中文序数\",\"usage\":\"稳重克制的中文专栏节奏\",\"category\":\"numbers\",\"linePrefix\":true}]");
+  const INITIAL = "大多数人发纯文字推文显得杂乱，问题往往不在内容，而在「视觉呼吸感」。\n\n在手机端 340px 的信息流里，不需要花哨的彩色 Emoji，只要用好三件事，阅读体验就会立刻不同：\n\n01 / 用空行控制节奏\n  ↳ 每段不超过 2 到 3 句话，让眼睛有自然停顿。\n\n02 / 用纯文字符号建立层级\n  ↳ 主观点用 · 或 01 /，补充说明缩进后接 ↳。\n\n03 / 中英文与数字间保留半角空格\n  ↳ 像是 X 平台、2026 年，细微字距会带来出版物般的整洁度。\n\n──────────\n\n好的排版从不抢内容风头，它只是让好观点更容易被读完。";
+  const BRAILLE = "\u2800";
+  const FULLSPACE = "\u3000";
+  const VS15 = "\uFE0E";
+  const AMBIG = /[▪▫▸▹●○■□▲△✦❖✓✕※§¶→↗↘⇄⇒]/g;
+
+  const editor = document.getElementById("editor");
+  const railBody = document.getElementById("railBody");
+  const xCard = document.getElementById("xCard");
+  const statsText = document.getElementById("statsText");
+  const copyMainBtn = document.getElementById("copyMainBtn");
+  const toastEl = document.getElementById("toast");
+
+  let activeRail = "symbols";
+  let limit = 280;
+  let wide = false;
+  let darkX = false;
+  let xray = false;
+  let history = [];
+  let drafts = [];
+  try { drafts = JSON.parse(localStorage.getItem("zige_mac_drafts") || "[]"); } catch(e) {}
+
+  editor.value = localStorage.getItem("zige_mac_text") ?? INITIAL;
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(window.__t);
+    window.__t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+  }
+
+  function pushText(next) {
+    if (next === editor.value) return;
+    history.push(editor.value);
+    if (history.length > 30) history.shift();
+    editor.value = next;
+    render();
+  }
+
+  function countX(text) {
+    if (!text) return 0;
+    let urls = 0;
+    const stripped = text.replace(/https?:\/\/[^\s]+/gi, () => { urls++; return ""; });
+    let w = urls * 23;
+    for (const ch of stripped) {
+      const c = ch.codePointAt(0) || 0;
+      if (c === 0xfe0e || c === 0xfe0f) continue;
+      w += (c <= 0x10ff || (c >= 0x2000 && c <= 0x2037)) ? 1 : 2;
+    }
+    return w;
+  }
+
+  function encodeForX(raw) {
+    const lockEmpty = document.getElementById("optEmpty").checked;
+    const lockIndent = document.getElementById("optIndent").checked;
+    const lockMono = document.getElementById("optMono").checked;
+    const lines = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\u00A0/g, " ").replace(/\t/g, "  ").split("\n");
+    const out = lines.map(line => {
+      let cur = line.replace(/[ \t]+$/g, "");
+      if (!cur.trim()) return lockEmpty ? BRAILLE : "";
+      if (lockIndent) {
+        const m = cur.match(/^( +)/);
+        if (m) cur = FULLSPACE.repeat(Math.max(1, Math.round(m[1].length / 2))) + cur.slice(m[1].length);
+      }
+      if (lockMono) cur = cur.replace(AMBIG, (m, off, s) => s[off + m.length] === VS15 ? m : m + VS15);
+      return cur;
+    });
+    while (out.length && (out[0] === "" || out[0] === BRAILLE)) out.shift();
+    while (out.length && (out[out.length - 1] === "" || out[out.length - 1] === BRAILLE)) out.pop();
+    return out.join("\n");
+  }
+
+  function getSegments() {
+    const parts = editor.value.replace(/\r\n/g, "\n").split(/^\s*={3,}\s*$/m).map(p => p.trim()).filter(Boolean);
+    if (!parts.length) return [{ idx: 0, total: 1, encoded: "", weight: 0 }];
+    return parts.map((p, idx) => {
+      const full = parts.length > 1 ? p + "\n\n" + (idx + 1) + "/" + parts.length : p;
+      const encoded = encodeForX(full);
+      return { idx, total: parts.length, encoded, weight: countX(encoded) };
+    });
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function renderXRay(encoded) {
+    let html = "";
+    for (const ch of encoded) {
+      if (ch === BRAILLE) html += '<span class="xray-tag xray-blank">空行锁</span>';
+      else if (ch === FULLSPACE) html += '<span class="xray-tag xray-indent">缩进</span>';
+      else if (ch === VS15) continue;
+      else if (ch === "\n") html += '<span style="color:#9CA3AF;font-size:10px;">↵</span>\n';
+      else html += escHtml(ch);
+    }
+    return html;
+  }
+
+  function copyPlain(text, label) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => fallbackCopy(text, label));
+    } else {
+      fallbackCopy(text, label);
+    }
+  }
+  function fallbackCopy(text, label) {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.top = "-9999px";
+    document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); document.body.removeChild(ta);
+    showToast(label);
+  }
+
+  function render() {
+    try { localStorage.setItem("zige_mac_text", editor.value); } catch(e) {}
+    const segs = getSegments();
+    const paras = editor.value.split(/\n\s*\n/).filter(b => b.trim() && b.trim() !== "===").length;
+    const secs = Math.max(3, Math.ceil(editor.value.replace(/\s+/g, "").length / 5.5));
+    if (segs.length > 1) {
+      statsText.textContent = "串推模式 · 共 " + segs.length + " 条 · 段落 " + paras + " · 预计阅读 " + secs + " 秒";
+      copyMainBtn.textContent = "复制第 1/" + segs.length + " 条";
+    } else {
+      const over = segs[0].weight > limit ? "（已超限）" : "";
+      statsText.textContent = "X 加权字数 " + segs[0].weight + " / " + limit + over + " · 段落 " + paras + " · 预计阅读 " + secs + " 秒";
+      copyMainBtn.textContent = "复制 X 安全格式";
+    }
+
+    xCard.className = "x-card" + (wide ? " wide" : "") + (darkX ? " dark" : "");
+    xCard.innerHTML = segs.map(seg => {
+      const body = seg.encoded ? (xray ? renderXRay(seg.encoded) : escHtml(seg.encoded)) : '<span style="color:#8C8C88">在左侧输入内容即可实时预览</span>';
+      const overColor = seg.weight > limit ? 'style="color:#DC2626;font-weight:600;"' : "";
+      const copyBtn = segs.length > 1 ? '<button data-copy-seg="' + seg.idx + '" style="border:none;background:#EFEFED;color:#111;padding:3px 8px;border-radius:4px;font-size:11px;">复制第 ' + (seg.idx + 1) + ' 条</button>' : "";
+      return '<div class="tweet-item"><div class="tweet-head"><div class="avatar">字</div><div><strong style="font-size:13px;">你的账号</strong> <span style="font-size:12px;color:#8C8C88;">@handle · 刚刚</span></div></div><div class="tweet-text">' + body + '</div><div class="tweet-foot"><span ' + overColor + '>' + seg.weight + '/' + limit + '</span>' + copyBtn + '</div></div>';
+    }).join("");
+
+    xCard.querySelectorAll("[data-copy-seg]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.getAttribute("data-copy-seg"));
+        copyPlain(segs[i].encoded, "已复制第 " + (i + 1) + "/" + segs.length + " 条 X 安全格式");
+      });
+    });
+  }
+
+  function insertSymbol(sym) {
+    const start = editor.selectionStart, end = editor.selectionEnd;
+    const val = editor.value, sel = val.slice(start, end);
+    let next = val, pos = start;
+    if (sym.closingGlyph) {
+      const w = sym.glyph + sel + sym.closingGlyph;
+      next = val.slice(0, start) + w + val.slice(end);
+      pos = sel ? start + w.length : start + sym.glyph.length;
+    } else if (sym.isDivider) {
+      const ins = (start > 0 ? "\n\n" : "") + sym.glyph + "\n\n";
+      next = val.slice(0, start) + ins + val.slice(end);
+      pos = start + ins.length;
+    } else if (sym.linePrefix && sel.includes("\n")) {
+      const p = sel.split("\n").map(l => l.trim() ? sym.glyph + l.replace(/^\s*/, "") : l).join("\n");
+      next = val.slice(0, start) + p + val.slice(end);
+      pos = start + p.length;
+    } else {
+      next = val.slice(0, start) + sym.glyph + val.slice(end);
+      pos = start + sym.glyph.length;
+    }
+    pushText(next);
+    editor.focus();
+    editor.setSelectionRange(pos, pos);
+  }
+
+  function renderRail() {
+    if (activeRail === "symbols") {
+      const favIds = ["middle-dot","sub-arrow","corner-bracket","small-triangle","check-mono","cross-mono","thin-rule","num-01"];
+      const favs = favIds.map(id => SYMBOLS.find(s => s.id === id)).filter(Boolean);
+      railBody.innerHTML =
+        '<div class="sec-title">常用点缀</div><div class="sym-grid">' +
+        favs.map(s => '<button class="sym-chip" data-sym="' + s.id + '">' + escHtml(s.closingGlyph ? s.glyph + s.closingGlyph : s.glyph.trim()) + '</button>').join("") +
+        '</div><div class="sec-title">全部单色符号</div>' +
+        SYMBOLS.map(s => '<button class="sym-row" data-sym="' + s.id + '"><span class="sym-glyph">' + escHtml(s.closingGlyph ? s.glyph + " " + s.closingGlyph : s.glyph.trim()) + '</span><span>' + escHtml(s.label) + '</span></button>').join("");
+      railBody.querySelectorAll("[data-sym]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const s = SYMBOLS.find(x => x.id === btn.getAttribute("data-sym"));
+          if (s) insertSymbol(s);
+        });
+      });
+    } else if (activeRail === "structures") {
+      railBody.innerHTML = TEMPLATES.map((t, i) =>
+        '<button class="tpl-card" data-tpl="' + t.id + '"><div class="tpl-title">' + String(i+1).padStart(2,"0") + '. ' + escHtml(t.title) + '</div><div class="tpl-sub">' + escHtml(t.subtitle) + '</div></button>'
+      ).join("");
+      railBody.querySelectorAll("[data-tpl]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const t = TEMPLATES.find(x => x.id === btn.getAttribute("data-tpl"));
+          if (t) { pushText(t.content); showToast("已载入「" + t.title + "」"); }
+        });
+      });
+    } else {
+      railBody.innerHTML = '<button id="saveDraftBtn" class="btn-primary" style="width:100%;margin-bottom:12px;">保存当前内容为草稿</button>' +
+        (drafts.length ? drafts.map((d, i) =>
+          '<div class="tpl-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="min-width:0;flex:1;cursor:pointer;" data-load-d="' + i + '"><div class="tpl-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(d.title) + '</div><div class="tpl-sub">' + d.content.replace(/\s+/g,"").length + ' 字</div></div><button data-del-d="' + i + '" style="border:none;background:transparent;color:#8C8C88;font-size:12px;">删</button></div>'
+        ).join("") : '<div style="text-align:center;font-size:12px;color:#8C8C88;padding:24px 0;">暂无草稿，保存在本机浏览器中</div>');
+      const sb = document.getElementById("saveDraftBtn");
+      if (sb) sb.onclick = () => {
+        if (!editor.value.trim()) return;
+        drafts.unshift({ title: editor.value.trim().split("\n")[0].slice(0,24), content: editor.value });
+        drafts = drafts.slice(0, 20);
+        localStorage.setItem("zige_mac_drafts", JSON.stringify(drafts));
+        renderRail(); showToast("已保存到本地草稿箱");
+      };
+      railBody.querySelectorAll("[data-load-d]").forEach(el => el.onclick = () => { pushText(drafts[Number(el.getAttribute("data-load-d"))].content); showToast("已载入草稿"); });
+      railBody.querySelectorAll("[data-del-d]").forEach(el => el.onclick = () => { drafts.splice(Number(el.getAttribute("data-del-d")), 1); localStorage.setItem("zige_mac_drafts", JSON.stringify(drafts)); renderRail(); });
+    }
+  }
+
+  function batchLines(fn) {
+    const val = editor.value;
+    const s = editor.selectionStart, e = editor.selectionEnd;
+    const ls = val.lastIndexOf("\n", Math.max(0, s - 1)) + 1;
+    const leIdx = val.indexOf("\n", e);
+    const le = leIdx === -1 ? val.length : leIdx;
+    const updated = fn(val.slice(ls, le));
+    pushText(val.slice(0, ls) + updated + val.slice(le));
+    editor.focus();
+    editor.setSelectionRange(ls, ls + updated.length);
+  }
+
+  document.getElementById("btnCjk").onclick = () => {
+    const cjk = "[\u4e00-\u9fff]";
+    const lat = "[A-Za-z0-9@#%$]";
+    let r = editor.value.replace(new RegExp("(" + cjk + ")(" + lat + ")", "g"), "$1 $2").replace(new RegExp("(" + lat + ")(" + cjk + ")", "g"), "$1 $2");
+    pushText(r); showToast("已补齐中英与数字空格");
+  };
+  document.getElementById("btnSplit").onclick = () => {
+    const out = editor.value.split("\n").map(line => {
+      const t = line.trim();
+      if (!t || t === "===" || t.length <= 68 || /^([·•◦▪▫▸▹↳→–—✓✕]|\d+\s*[/、.])/.test(t)) return line;
+      const ss = t.match(/[^。！？!?；;]+[。！？!?；;]?/g);
+      if (!ss || ss.length <= 1) return line;
+      let cur = "", arr = [];
+      for (const s of ss) {
+        if (cur && (cur + s).length > 68) { arr.push(cur); cur = s.trim(); } else cur += s.trim();
+      }
+      if (cur) arr.push(cur);
+      return arr.join("\n\n");
+    }).join("\n").replace(/\n{3,}/g, "\n\n");
+    pushText(out); showToast("已按句意拆分长段落");
+  };
+  document.getElementById("btnDot").onclick = () => batchLines(b => b.split("\n").map(l => !l.trim() ? l : (l.startsWith("· ") ? l.slice(2) : "· " + l.replace(/^\s*(?:[·•◦▪▫▸▹↳→–—✓✕]\s*)/, ""))).join("\n"));
+  document.getElementById("btnSub").onclick = () => batchLines(b => b.split("\n").map(l => !l.trim() ? l : (l.startsWith("  ↳ ") ? l.slice(4) : "  ↳ " + l.replace(/^\s*(?:[·•◦▪▫▸▹↳→–—✓✕]\s*)/, ""))).join("\n"));
+  document.getElementById("btnNum").onclick = () => batchLines(b => { let n = 1; return b.split("\n").map(l => !l.trim() ? l : String(n++).padStart(2,"0") + " / " + l.trim().replace(/^(?:\d+\s*[/、.)]\s*|[①-⑩]\s*)/, "")).join("\n"); });
+  document.getElementById("btnBracket").onclick = () => insertSymbol({ glyph: "「", closingGlyph: "」" });
+  document.getElementById("btnThread").onclick = () => insertSymbol({ glyph: "===", isDivider: true });
+  document.getElementById("btnClean").onclick = () => {
+    const c = editor.value.replace(/\r\n/g,"\n").replace(/[\u200B-\u200D\uFEFF]/g,"").replace(/\u00A0/g," ").split("\n").map(l=>l.replace(/[ \t]+$/g,"")).join("\n").replace(/\n{3,}/g,"\n\n").trim();
+    pushText(c); showToast("已净化多余空行与隐形字符");
+  };
+  document.getElementById("btnUndo").onclick = () => { if (history.length) { editor.value = history.pop(); render(); showToast("已撤销"); } };
+  document.getElementById("btnClear").onclick = () => { pushText(""); showToast("已清空（可撤销）"); };
+
+  document.querySelectorAll("[data-rail]").forEach(btn => {
+    btn.onclick = () => {
+      activeRail = btn.getAttribute("data-rail");
+      document.querySelectorAll("[data-rail]").forEach(b => b.classList.toggle("active", b === btn));
+      renderRail();
+    };
+  });
+
+  document.getElementById("limit280").onclick = (e) => { limit = 280; e.target.classList.add("active"); document.getElementById("limit4000").classList.remove("active"); render(); };
+  document.getElementById("limit4000").onclick = (e) => { limit = 4000; e.target.classList.add("active"); document.getElementById("limit280").classList.remove("active"); render(); };
+  document.getElementById("wMobile").onclick = (e) => { wide = false; e.target.classList.add("active"); document.getElementById("wDesktop").classList.remove("active"); render(); };
+  document.getElementById("wDesktop").onclick = (e) => { wide = true; e.target.classList.add("active"); document.getElementById("wMobile").classList.remove("active"); render(); };
+  document.getElementById("btnXray").onclick = () => { xray = !xray; render(); };
+  document.getElementById("btnDark").onclick = () => { darkX = !darkX; render(); };
+  ["optEmpty","optIndent","optMono"].forEach(id => document.getElementById(id).onchange = render);
+
+  editor.addEventListener("input", render);
+  editor.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const s = editor.selectionStart, end = editor.selectionEnd;
+      editor.value = editor.value.slice(0, s) + "  " + editor.value.slice(end);
+      editor.setSelectionRange(s + 2, s + 2);
+      render();
+    }
+  });
+
+  function copyPrimary() {
+    const segs = getSegments();
+    if (!segs[0].encoded) return;
+    copyPlain(segs[0].encoded, "已复制 X 安全纯文本，直接粘进发帖框即可");
+    copyMainBtn.classList.add("copied");
+    setTimeout(() => copyMainBtn.classList.remove("copied"), 1500);
+  }
+  copyMainBtn.onclick = copyPrimary;
+  window.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "c") { e.preventDefault(); copyPrimary(); }
+  });
+
+  renderRail();
+  render();
+})();
+</script>
+</body>
+</html>
