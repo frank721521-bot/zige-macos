@@ -1,1 +1,500 @@
-placeholder
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>字格 (Zige) — macOS 菜单栏 X 纯文字高级排版台</title>
+<meta name="description" content="极简、完全离线、原生 Swift 编写的 macOS 菜单栏小工具，专为在 X (Twitter) 上发布高质感纯文字内容与串推打造。仅 172 KB，支持全局快捷键 ⌥⇧X 呼出。" />
+<style>
+  :root {
+    --bg: #F7F7F5;
+    --surface: #FFFFFF;
+    --subtle: #FAF9F7;
+    --track: #EFEFED;
+    --border: #E4E4E2;
+    --border-strong: #D0D0CC;
+    --ink: #111111;
+    --ink-2: #52524E;
+    --ink-3: #8A8A85;
+    --accent: #1D4ED8;
+    --ok: #047857;
+    --danger: #DC2626;
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  /* Nav */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(247, 247, 245, 0.86);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1180px; margin: 0 auto; padding: 0 24px;
+    height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 16px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .brand-sub {
+    font-size: 12px; font-weight: 500; color: var(--ink-3);
+    padding-left: 10px; border-left: 1px solid var(--border);
+  }
+  .nav-links {
+    display: flex; align-items: center; gap: 22px; font-size: 13px; color: var(--ink-2);
+  }
+  .nav-links a:hover { color: var(--ink); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border-radius: 8px; font-size: 13px; font-weight: 500;
+    padding: 10px 18px; transition: all 150ms ease; cursor: pointer; border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .btn-dark { background: var(--ink); color: #fff; }
+  .btn-dark:hover { background: #2B2B29; transform: translateY(-1px); }
+  .btn-light { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+  .btn-light:hover { border-color: var(--ink); background: #FFFFFF; transform: translateY(-1px); }
+  .btn-sm { padding: 7px 13px; font-size: 12px; border-radius: 7px; }
+
+  /* Container */
+  .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+  /* Hero */
+  .hero {
+    padding: 68px 0 42px; text-align: center;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 12px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 12px; color: var(--ink-2); margin-bottom: 22px;
+  }
+  .pill-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--ok); }
+  .hero h1 {
+    margin: 0 auto 16px; max-width: 780px;
+    font-size: clamp(32px, 5vw, 52px); font-weight: 750;
+    letter-spacing: -0.035em; line-height: 1.16;
+  }
+  .hero p {
+    margin: 0 auto 30px; max-width: 620px;
+    font-size: 16px; color: var(--ink-2); line-height: 1.75;
+  }
+  .hero-cta {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px;
+    margin-bottom: 18px;
+  }
+  .hero-meta {
+    font-size: 12px; color: var(--ink-3);
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 16px;
+  }
+  .kbd {
+    display: inline-block; padding: 1px 6px; font-family: var(--font-mono); font-size: 11px;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 4px;
+    color: var(--ink); box-shadow: 0 1px 0 var(--border);
+  }
+
+  /* Live macOS Menu Bar Mockup Showcase */
+  .showcase-wrap { padding: 16px 0 72px; }
+  .macos-stage {
+    border-radius: 18px;
+    background: linear-gradient(135deg, #E8E7E2 0%, #DFDDD6 45%, #E9E6DE 100%);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 24px 60px rgba(17, 17, 17, 0.08);
+    overflow: hidden;
+  }
+  .macos-menubar {
+    height: 30px; padding: 0 14px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 500; color: #1D1D1F; user-select: none;
+  }
+  .mb-left, .mb-right { display: flex; align-items: center; gap: 14px; }
+  .mb-active-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 2px 7px; border-radius: 5px;
+    background: rgba(17, 17, 17, 0.12);
+    position: relative;
+  }
+  .mb-badge {
+    font-size: 11px; color: var(--ink-2); background: rgba(255,255,255,0.7);
+    border: 1px solid var(--border); padding: 1px 7px; border-radius: 999px;
+  }
+  .stage-body {
+    padding: 14px 20px 22px;
+  }
+  .stage-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 10px; font-size: 12px; color: var(--ink-2);
+  }
+  .floating-window {
+    background: var(--bg);
+    border-radius: 12px;
+    border: 1px solid rgba(17, 17, 17, 0.14);
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    height: 640px;
+  }
+  .floating-window iframe {
+    width: 100%; height: 100%; border: none; display: block; background: var(--bg);
+  }
+
+  /* Sections */
+  section.block { padding: 64px 0; border-top: 1px solid var(--border); }
+  .section-head { margin-bottom: 36px; }
+  .section-kicker {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 8px;
+  }
+  .section-head h2 {
+    margin: 0 0 10px; font-size: clamp(24px, 3vw, 32px);
+    letter-spacing: -0.025em; line-height: 1.25;
+  }
+  .section-head p { margin: 0; font-size: 15px; color: var(--ink-2); max-width: 620px; }
+
+  /* Before / After */
+  .compare-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;
+  }
+  .compare-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px;
+  }
+  .compare-card.good { border-color: var(--ink); }
+  .compare-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; margin-bottom: 14px;
+  }
+  .compare-tag.bad { color: var(--danger); }
+  .compare-tag.good { color: var(--ok); }
+  .mock-tweet {
+    background: var(--subtle); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+    font-size: 14px; line-height: 1.62; white-space: pre-wrap; color: var(--ink);
+  }
+  .compare-note {
+    margin-top: 12px; font-size: 12.5px; color: var(--ink-2);
+  }
+
+  /* Features */
+  .feat-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+  }
+  .feat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 22px;
+    transition: border-color 150ms ease;
+  }
+  .feat-card:hover { border-color: var(--ink); }
+  .feat-num {
+    font-family: var(--font-mono); font-size: 11px; color: var(--ink-3);
+    margin-bottom: 10px;
+  }
+  .feat-card h3 { margin: 0 0 8px; font-size: 16px; letter-spacing: -0.01em; }
+  .feat-card p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.68; }
+
+  /* Install & Shortcuts */
+  .two-col {
+    display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px;
+  }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 26px;
+  }
+  .panel h3 { margin: 0 0 14px; font-size: 17px; letter-spacing: -0.01em; }
+  .step-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+  .step-list li {
+    display: flex; gap: 12px; align-items: flex-start; font-size: 13.5px; color: var(--ink-2);
+  }
+  .step-idx {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+    width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0;
+    background: var(--track); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+  }
+  .code-box {
+    margin-top: 16px; background: #141413; color: #F2F2EE;
+    padding: 14px 16px; border-radius: 8px;
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.7; overflow-x: auto;
+  }
+  .shortcut-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .shortcut-table tr { border-bottom: 1px solid var(--track); }
+  .shortcut-table tr:last-child { border-bottom: none; }
+  .shortcut-table td { padding: 12px 4px; color: var(--ink-2); }
+  .shortcut-table td:last-child { text-align: right; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border); padding: 34px 0 48px;
+    font-size: 12.5px; color: var(--ink-3);
+  }
+  .footer-inner {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  .footer-links { display: flex; gap: 18px; }
+  .footer-links a:hover { color: var(--ink); }
+
+  @media (max-width: 900px) {
+    .compare-grid, .feat-grid, .two-col { grid-template-columns: 1fr; }
+    .floating-window { height: 740px; }
+    .nav-links .hide-sm, .brand-sub { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="16" height="16" rx="3" stroke="#111111" stroke-width="1.6"/>
+        <line x1="10" y1="2.5" x2="10" y2="17.5" stroke="#111111" stroke-width="1.3"/>
+        <line x1="2.5" y1="10" x2="17.5" y2="10" stroke="#111111" stroke-width="1.3"/>
+        <rect x="4.6" y="4.6" width="3.4" height="3.4" rx="0.7" fill="#111111"/>
+      </svg>
+      <span>字格</span>
+      <span class="brand-sub">macOS 菜单栏 X 排版台</span>
+    </a>
+    <nav class="nav-links">
+      <a class="hide-sm" href="#preview">在线预览</a>
+      <a class="hide-sm" href="#features">核心特性</a>
+      <a class="hide-sm" href="#install">安装与快捷键</a>
+      <a class="hide-sm" href="https://github.com/frank721521-bot/zige-macos" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-dark btn-sm" href="https://github.com/frank721521-bot/zige-macos/releases/download/v1.0.0/Zige-macOS-Universal.zip">下载 macOS 版</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+    <section class="hero">
+      <div class="pill">
+        <span class="pill-dot"></span>
+        <span>v1.0.0 · 原生 Swift · 仅 172 KB · 支持 Apple Silicon &amp; Intel</span>
+      </div>
+      <h1>把 X 纯文字推文，<br/>排成出版物的质感。</h1>
+      <p>
+        常驻 macOS 顶部菜单栏的极简离线排版台。一键注入防吞空行锚点与全角缩进，340px 手机端实时预览、串推自动切分——随时按 <span class="kbd">⌥ ⇧ X</span> 呼出，写完即走。
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-dark" href="https://github.com/frank721521-bot/zige-macos/releases/download/v1.0.0/Zige-macOS-Universal.zip">
+          下载 字格.app (v1.0.0 · 172 KB)
+        </a>
+        <a class="btn btn-light" href="./demo.html" target="_blank" rel="noopener">
+          全屏在线试玩 ↗
+        </a>
+        <a class="btn btn-light" href="https://github.com/frank721521-bot/zige-macos" target="_blank" rel="noopener">
+          查看 GitHub 源码
+        </a>
+      </div>
+      <div class="hero-meta">
+        <span>macOS 13+ 通用版</span>
+        <span>·</span>
+        <span>无需 Electron / 100% 本地离线</span>
+        <span>·</span>
+        <span>MIT 开源免费</span>
+      </div>
+    </section>
+
+    <!-- Live Interactive Preview inside simulated macOS Menu Bar Floating Panel -->
+    <section id="preview" class="showcase-wrap">
+      <div class="macos-stage">
+        <div class="macos-menubar">
+          <div class="mb-left">
+            <span style="font-weight:700;"></span>
+            <span style="font-weight:600;">字格</span>
+            <span style="opacity:0.65;">文件</span>
+            <span style="opacity:0.65;">编辑</span>
+          </div>
+          <div class="mb-right">
+            <span class="mb-badge">点此菜单栏图标或按 ⌥⇧X 呼出</span>
+            <span class="mb-active-icon" title="字格菜单栏图标">
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                <rect x="2" y="2" width="16" height="16" rx="3" stroke="#111111" stroke-width="1.8"/>
+                <line x1="10" y1="2.5" x2="10" y2="17.5" stroke="#111111" stroke-width="1.4"/>
+                <line x1="2.5" y1="10" x2="17.5" y2="10" stroke="#111111" stroke-width="1.4"/>
+                <rect x="4.6" y="4.6" width="3.4" height="3.4" rx="0.7" fill="#111111"/>
+              </svg>
+            </span>
+            <span style="opacity:0.75;">Wi-Fi</span>
+            <span style="opacity:0.85;">周一 09:41</span>
+          </div>
+        </div>
+        <div class="stage-body">
+          <div class="stage-bar">
+            <span><strong>实时可交互预览</strong> — 下方即为真实「字格」排版台，可直接打字、插符号、切深浅色 X、点击一键复制体验</span>
+            <a href="./demo.html" target="_blank" rel="noopener" style="font-weight:600;color:var(--ink);">新窗口全屏打开 ↗</a>
+          </div>
+          <div class="floating-window">
+            <iframe src="./demo.html" title="字格在线可交互预览"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Before / After -->
+    <section class="block">
+      <div class="section-head">
+        <div class="section-kicker">WHY ZIGE</div>
+        <h2>解决直接粘进 X 时最头疼的 3 个排版破损</h2>
+        <p>备忘录和 Notion 写好的文字直接粘进 X，空行会被吃掉、层级缩进会塌陷、单色符号会被强行替换成五颜六色的系统 Emoji。</p>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-card">
+          <div class="compare-tag bad">✕ 直接从备忘录复制到 X</div>
+          <div class="mock-tweet">关于纯文字排版的三个细节：
+01 / 用空行控制节奏
+↳ 每段不超过两三句话
+02 / 用纯文字符号建立层级
+↳ 行首普通空格粘进 X 后全部塌陷对齐
+▪ ▸ ✓ 常被手机端自动渲染成彩色 Emoji</div>
+          <div class="compare-note">空行被吞、层级缩进消失、黑白克制感被彩色 Emoji 破坏。</div>
+        </div>
+        <div class="compare-card good">
+          <div class="compare-tag good">✓ 经「字格」一键复制 X 安全格式</div>
+          <div class="mock-tweet">关于纯文字排版的三个细节：
+
+01 / 用空行控制节奏
+　↳ 每段不超过两三句话
+
+02 / 用纯文字符号建立层级
+　↳ 行首空格自动转全角缩进，发帖不塌陷
+
+▪︎ ▸︎ ✓︎ 自动追加单色变体锁，保持极简线条</div>
+          <div class="compare-note">自动注入不可见空行锚点（⠀）、全角缩进（　）与 VS15 单色锁，粘贴即还原。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="block">
+      <div class="section-head">
+        <div class="section-kicker">FEATURES</div>
+        <h2>极度克制，专为高频创作者打磨的每个细节</h2>
+      </div>
+      <div class="feat-grid">
+        <div class="feat-card">
+          <div class="feat-num">01 / ANTI-COLLAPSE</div>
+          <h3>X 粘贴防乱码保护</h3>
+          <p>支持分别开关空行锚点、全角缩进与黑白符号锁定，并配备「透视锚点」视图，发帖前透明检查每一个隐形保护字符。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-num">02 / LIVE PREVIEW</div>
+          <h3>340px 手机流实时预览</h3>
+          <p>按手机端 X 真实信息流宽度实时排版，支持切换桌面宽幅与深浅 X 主题，一眼发现卡顿长段与断行问题。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-num">03 / THREADS</div>
+          <h3>=== 串推自动切分</h3>
+          <p>正文中输入 <code>===</code> 自动拆分为多张推文卡片，自动附加 <code>1/N</code> 编号与精准 X 加权字数统计，支持逐条复制。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-num">04 / EDITORIAL TOOLS</div>
+          <h3>单色符号库与结构模板</h3>
+          <p>内置 40+ 精选出版物单色符号、6 套高完成度推文结构模板，以及中英加空格、智能拆段、一键净化隐形字符。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-num">05 / NATIVE SWIFT</div>
+          <h3>零 Electron，仅 172 KB</h3>
+          <p>纯 Swift 原生 AppKit + WKWebView 构建，Apple Silicon &amp; Intel 双架构通用，内存占用极低，秒开秒关。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-num">06 / MENU BAR WORKFLOW</div>
+          <h3>⌥⇧X 全局呼出 &amp; 本地持久</h3>
+          <p>任意界面一键呼出悬浮窗，点击外部自动收起；右键菜单栏图标支持开机自启；草稿自动持久化保存在本机。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install & Shortcuts -->
+    <section id="install" class="block">
+      <div class="section-head">
+        <div class="section-kicker">GET STARTED</div>
+        <h2>10 秒安装到你的 Mac 菜单栏</h2>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <h3>下载与安装</h3>
+          <ol class="step-list">
+            <li>
+              <span class="step-idx">1</span>
+              <span>点击下载 <a href="https://github.com/frank721521-bot/zige-macos/releases/download/v1.0.0/Zige-macOS-Universal.zip" style="text-decoration:underline;color:var(--ink);">Zige-macOS-Universal.zip (v1.0.0)</a> 并解压得到 <code>字格.app</code>。</span>
+            </li>
+            <li>
+              <span class="step-idx">2</span>
+              <span>将 <code>字格.app</code> 拖入「应用程序」文件夹（<code>/Applications</code> 或 <code>~/Applications</code>）。</span>
+            </li>
+            <li>
+              <span class="step-idx">3</span>
+              <span>首次打开若 macOS 提示“无法验证开发者”，请在访达中<strong>右键点击 <code>字格.app</code> → 选择「打开」</strong>，或在终端运行：</span>
+            </li>
+          </ol>
+          <pre class="code-box">xattr -cr /Applications/字格.app</pre>
+          <div style="margin-top:16px;font-size:13px;color:var(--ink-2);">
+            也可以直接从源码一行编译（需 Xcode Command Line Tools）：
+          </div>
+          <pre class="code-box">git clone https://github.com/frank721521-bot/zige-macos.git
+cd zige-macos &amp;&amp; ./build.sh &amp;&amp; open build/字格.app</pre>
+        </div>
+        <div class="panel">
+          <h3>常用快捷键</h3>
+          <table class="shortcut-table">
+            <tr>
+              <td>全局呼出 / 隐藏字格悬浮窗</td>
+              <td><span class="kbd">⌥</span> <span class="kbd">⇧</span> <span class="kbd">X</span></td>
+            </tr>
+            <tr>
+              <td>一键复制 X 安全格式</td>
+              <td><span class="kbd">⌘</span> <span class="kbd">⇧</span> <span class="kbd">C</span></td>
+            </tr>
+            <tr>
+              <td>复制 / 粘贴 / 剪切 / 全选</td>
+              <td><span class="kbd">⌘C</span> <span class="kbd">⌘V</span> <span class="kbd">⌘X</span> <span class="kbd">⌘A</span></td>
+            </tr>
+            <tr>
+              <td>撤销 / 重做</td>
+              <td><span class="kbd">⌘Z</span> / <span class="kbd">⌘⇧Z</span></td>
+            </tr>
+            <tr>
+              <td>收起悬浮窗</td>
+              <td><span class="kbd">⌘W</span> 或点击外部</td>
+            </tr>
+            <tr>
+              <td>打开右键菜单（含开机自启）</td>
+              <td>右键菜单栏图标</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="container footer-inner">
+    <div>字格 (Zige) · 原生 macOS 菜单栏 X 纯文字排版台 · MIT License</div>
+    <div class="footer-links">
+      <a href="./demo.html" target="_blank" rel="noopener">在线试玩</a>
+      <a href="https://github.com/frank721521-bot/zige-macos" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a href="https://github.com/frank721521-bot/zige-macos/releases" target="_blank" rel="noopener">Releases 下载</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
